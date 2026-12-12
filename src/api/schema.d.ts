@@ -415,6 +415,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/lead": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lead Story
+         * @description The biggest story in the section for the same filters as /articles, with a picture when there is one.
+         *
+         *     null when the section has no articles in the window.
+         */
+        get: operations["lead_story_api_lead_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/briefs": {
         parameters: {
             query?: never;
@@ -597,6 +619,8 @@ export interface components {
              * Format: date-time
              */
             published_at: string;
+            /** Image Url */
+            image_url?: string | null;
             /** Importance */
             importance: number | null;
             /** Importance Reason */
@@ -748,6 +772,15 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * LeadOut
+         * @description The lead story at the top of a section, and the same story from other sources.
+         */
+        LeadOut: {
+            article: components["schemas"]["ArticleOut"];
+            /** Related */
+            related?: components["schemas"]["RelatedArticleOut"][];
         };
         /** LiveOut */
         LiveOut: {
@@ -912,6 +945,20 @@ export interface components {
         RegionPatch: {
             /** Enabled */
             enabled: boolean;
+        };
+        /** RelatedArticleOut */
+        RelatedArticleOut: {
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+            /** Source */
+            source?: string | null;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
         };
         /** SectionIn */
         SectionIn: {
@@ -2081,6 +2128,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ArticleOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lead_story_api_lead_get: {
+        parameters: {
+            query: {
+                /** @description Section slug */
+                section: string;
+                source_id?: number | null;
+                watched_only?: boolean;
+                hours?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeadOut"] | null;
                 };
             };
             /** @description Validation Error */

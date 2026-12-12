@@ -1,10 +1,11 @@
 import { Link, useParams, useSearchParams } from "react-router";
 import type { Section } from "../api/client";
-import { useArticles, useRegionMutation, useRegions, useSections } from "../api/hooks";
+import { useArticles, useLead, useRegionMutation, useRegions, useSections } from "../api/hooks";
 import { useAuth } from "../auth/auth";
 import { ArticleList } from "../components/ArticleList";
 import { ErrorBox, Loading } from "../components/Layout";
 import { EnergyScreen } from "../components/EnergyScreen";
+import { LeadStory } from "../components/LeadStory";
 import { StockScreen } from "../components/StockScreen";
 import { WeatherScreen } from "../components/WeatherScreen";
 
@@ -24,6 +25,8 @@ export function SectionPage() {
   const sections = useSections();
   const section = sections.data?.find((s) => s.slug === slug);
   const articles = useArticles({ section: slug, sourceId, hours, watchedOnly });
+  const lead = useLead({ section: slug, sourceId, hours, watchedOnly });
+  const leadId = lead.data?.article.id;
 
   const dataOnly = section?.kind === "weather" || section?.kind === "energy";
 
@@ -63,7 +66,9 @@ export function SectionPage() {
           </div>
           {articles.isPending && <Loading />}
           {articles.error && <ErrorBox error={articles.error} />}
-          {articles.data && <ArticleList articles={articles.data} />}
+          {/* The lead is extra: if it fails, the list below still works. */}
+          {lead.data && <LeadStory lead={lead.data} />}
+          {articles.data && <ArticleList articles={articles.data.filter((a) => a.id !== leadId)} />}
         </>
       )}
     </div>

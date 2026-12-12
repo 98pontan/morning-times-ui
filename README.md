@@ -12,7 +12,7 @@ to the backend, so the browser only ever talks to one origin (no CORS).
 | Path | What |
 |---|---|
 | `/` | Today's brief, recent alerts, and articles about what you follow |
-| `/s/:slug` | Articles in a section (today / 3 days / week, optionally only followed items) |
+| `/s/:slug` | The section's lead story with a picture, then its articles (today / 3 days / week, optionally only followed items) |
 | `/briefs`, `/briefs/:date` | Archive of earlier briefs |
 | `/settings` | Status (AI, email, schedule), run jobs now, add/reorder/hide sections |
 | `/settings/sections/:id` | Section name and alert thresholds, followed items, RSS sources |

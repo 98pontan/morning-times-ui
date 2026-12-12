@@ -2,6 +2,13 @@
 
 All notable changes to the UI. Versions follow [semantic versioning](https://semver.org).
 
+## [Unreleased]
+
+### Added
+- Lead story at the top of each news section: picture, large headline, the full ingress, a link to the
+  article and "Mer om detta" with the same story from other sources. Follows the period and filters;
+  pictures load without a referrer and are dropped if they fail to load.
+
 ## [0.1.0] - unreleased
 
 First versioned release.

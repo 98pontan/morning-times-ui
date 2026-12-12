@@ -1152,6 +1152,94 @@
         }
       }
     },
+    "/api/lead": {
+      "get": {
+        "summary": "Lead Story",
+        "description": "The biggest story in the section for the same filters as /articles, with a picture when there is one.\n\nnull when the section has no articles in the window.",
+        "operationId": "lead_story_api_lead_get",
+        "parameters": [
+          {
+            "name": "section",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Section slug",
+              "title": "Section"
+            },
+            "description": "Section slug"
+          },
+          {
+            "name": "source_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Source Id"
+            }
+          },
+          {
+            "name": "watched_only",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Watched Only"
+            }
+          },
+          {
+            "name": "hours",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 720,
+              "minimum": 1,
+              "default": 24,
+              "title": "Hours"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/LeadOut"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Lead Story Api Lead Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/briefs": {
       "get": {
         "summary": "List Briefs",
@@ -1513,6 +1601,17 @@
             "type": "string",
             "format": "date-time",
             "title": "Published At"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
           },
           "importance": {
             "anyOf": [
@@ -1983,6 +2082,26 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "LeadOut": {
+        "properties": {
+          "article": {
+            "$ref": "#/components/schemas/ArticleOut"
+          },
+          "related": {
+            "items": {
+              "$ref": "#/components/schemas/RelatedArticleOut"
+            },
+            "type": "array",
+            "title": "Related"
+          }
+        },
+        "type": "object",
+        "required": [
+          "article"
+        ],
+        "title": "LeadOut",
+        "description": "The lead story at the top of a section, and the same story from other sources."
       },
       "LiveOut": {
         "properties": {
@@ -2469,6 +2588,41 @@
           "enabled"
         ],
         "title": "RegionPatch"
+      },
+      "RelatedArticleOut": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Published At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "url",
+          "published_at"
+        ],
+        "title": "RelatedArticleOut"
       },
       "SectionIn": {
         "properties": {

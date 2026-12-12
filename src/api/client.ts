@@ -35,6 +35,8 @@ export type WatchItem = Schemas["WatchItemOut"];
 export type WatchItemIn = Schemas["WatchItemIn"];
 export type WatchItemPatch = Schemas["WatchItemPatch"];
 export type Article = Schemas["ArticleOut"];
+export type Lead = Schemas["LeadOut"];
+export type RelatedArticle = Schemas["RelatedArticleOut"];
 export type Alert = Schemas["AlertOut"];
 export type Brief = Omit<Schemas["BriefOut"], "data"> & { data: BriefData };
 
@@ -184,6 +186,13 @@ export const api = {
     q.set("hours", String(params.hours ?? 24));
     q.set("limit", String(params.limit ?? 100));
     return request<Article[]>(`/articles?${q}`);
+  },
+  /** The biggest story in a section for the same filters as `articles`; null when there are no articles. */
+  lead: (params: { section: string; sourceId?: number; watchedOnly?: boolean; hours?: number }) => {
+    const q = new URLSearchParams({ section: params.section, hours: String(params.hours ?? 24) });
+    if (params.sourceId != null) q.set("source_id", String(params.sourceId));
+    if (params.watchedOnly) q.set("watched_only", "true");
+    return request<Lead | null>(`/lead?${q}`);
   },
 
   briefs: (limit = 30) => request<Brief[]>(`/briefs?limit=${limit}`),

@@ -94,6 +94,14 @@ export const useArticles = (params: { section?: string; sourceId?: number; watch
     refetchInterval: 5 * 60_000, // new articles arrive every 15 minutes
   });
 
+/** Kept under the articles key, so everything that refreshes the article list refreshes the lead too. */
+export const useLead = (params: { section: string; sourceId?: number; watchedOnly?: boolean; hours?: number }) =>
+  useQuery({
+    queryKey: [...keys.articles, "lead", params],
+    queryFn: () => api.lead(params),
+    refetchInterval: 5 * 60_000,
+  });
+
 export const useAlerts = () => useQuery({ queryKey: keys.alerts, queryFn: () => api.alerts(10), refetchInterval: 5 * 60_000 });
 export const useBriefs = () => useQuery({ queryKey: keys.briefs, queryFn: () => api.briefs() });
 

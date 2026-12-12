@@ -90,6 +90,26 @@ h1, h2, h3 { font-family: var(--serif); line-height: 1.2; }
 .empty { background: var(--surface); padding: 32px; border-radius: 8px; }
 
 /* Articles */
+/* Lead story: the section's biggest news, picture beside the text on wide screens, above it on phones. */
+.lead { display: grid; grid-template-columns: 3fr 2fr; gap: 20px; padding: 0 0 20px; margin-bottom: 8px; border-bottom: 3px double var(--rule); }
+.lead.no-image { grid-template-columns: 1fr; }
+.lead-image { display: block; overflow: hidden; border-radius: 2px; background: var(--rule); aspect-ratio: 16 / 9; }
+.lead-image img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lead-body { min-width: 0; }
+.lead-kicker { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 4px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lead-kicker .chip { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.lead-title { font-family: var(--serif); font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.2rem); line-height: 1.15; margin: 0 0 10px; }
+.lead-title a { color: var(--ink); text-decoration: none; }
+.lead-title a:hover { color: var(--accent); }
+.lead-summary { font-family: var(--serif); font-size: 1.05rem; margin: 0 0 8px; }
+.lead-more { display: inline-block; margin-top: 8px; font-weight: 600; color: var(--accent); text-decoration: none; }
+.lead-more:hover { text-decoration: underline; }
+.lead-related { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--rule); }
+.lead-related h3 { margin: 0 0 4px; font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lead-related ul { margin: 0; padding-left: 18px; font-size: 0.9rem; }
+.lead-related a { color: var(--ink); }
+@media (max-width: 860px) { .lead { grid-template-columns: 1fr; gap: 12px; } }
+
 .articles { list-style: none; padding: 0; margin: 0; }
 .article { padding: 12px 0; border-bottom: 1px solid var(--rule); }
 .article.watched { border-left: 3px solid var(--accent); padding-left: 12px; }
