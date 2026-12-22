@@ -7,7 +7,7 @@ import { RequireEditor } from "../pages/settings/SettingsPage";
 import { AuthContext, type AuthState } from "./auth";
 
 const visitor: AuthState = {
-  ready: true, enabled: true, user: null, canEdit: false, requiredGroup: "newspaper", version: "0.1.0",
+  ready: true, enabled: true, user: null, canEdit: false, requiredGroup: "newspaper", version: __UI_VERSION__,
   login: vi.fn(), logout: vi.fn(),
 };
 const member: AuthState = { ...visitor, user: { username: "anna", name: "Anna" }, canEdit: true };
@@ -40,7 +40,7 @@ test("visitors see a login button instead of settings", () => {
   expect(screen.getByText(/gruppen “newspaper”/)).toBeInTheDocument();
   fireEvent.click(screen.getAllByRole("button", { name: "Logga in" })[0]);
   expect(visitor.login).toHaveBeenCalled();
-  expect(screen.getByText(/v0\.1\.0/)).toBeInTheDocument(); // UI and server agree: shown once
+  expect(screen.getByText(__UI_VERSION__, { exact: false })).toBeInTheDocument(); // UI and server agree: shown once
   expect(screen.queryByText(/server/)).not.toBeInTheDocument();
 });
 

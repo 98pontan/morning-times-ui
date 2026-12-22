@@ -1,8 +1,8 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
-import { readFileSync } from "node:fs";
-
-const { version } = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf-8"));
+// Set at image build time by CI from the git tag (vX.Y.Z -> X.Y.Z) or commit (sha-xxxxxxx).
+// package.json's version is not used: the git tag is the only place a release version is set.
+const version = process.env.MORNING_TIMES_VERSION || "0.0.0-dev";
 
 // In development, /api and /healthz are proxied to the backend (run it with `python main.py` in morning-times).
 // In production, nginx does the same (see nginx/default.conf.template).

@@ -56,8 +56,8 @@ export function Layout() {
         <Outlet />
       </main>
       <footer className="site-footer muted small">
-        The Morning Times · v{__UI_VERSION__}
-        {auth.version && auth.version !== __UI_VERSION__ && ` (server v${auth.version})`}
+        The Morning Times · {formatVersion(__UI_VERSION__)}
+        {auth.version && auth.version !== __UI_VERSION__ && ` (server ${formatVersion(auth.version)})`}
       </footer>
     </div>
   );
@@ -74,4 +74,9 @@ export function ErrorBox({ error }: { error: unknown }) {
       Något gick fel: {message}
     </div>
   );
+}
+
+/** "0.2.0" -> "v0.2.0"; dev builds ("sha-1a2b3c4") are shown as they are. */
+function formatVersion(version: string): string {
+  return /^\d/.test(version) ? `v${version}` : version;
 }
