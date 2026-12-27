@@ -1387,6 +1387,7 @@
     "/api/briefs/generate": {
       "post": {
         "summary": "Generate Brief",
+        "description": "Start writing today's brief in the background; poll /briefs/generate/status until it is done.\n\nWriting it can take minutes (AI providers, fallbacks), longer than proxies wait for an answer.",
         "operationId": "generate_brief_api_briefs_generate_post",
         "parameters": [
           {
@@ -1401,12 +1402,12 @@
           }
         ],
         "responses": {
-          "200": {
+          "202": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BriefOut"
+                  "$ref": "#/components/schemas/BriefJobOut"
                 }
               }
             }
@@ -1417,6 +1418,24 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/briefs/generate/status": {
+      "get": {
+        "summary": "Brief Job Status",
+        "operationId": "brief_job_status_api_briefs_generate_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BriefJobOut"
                 }
               }
             }
@@ -1688,6 +1707,76 @@
           "version"
         ],
         "title": "AuthConfigOut"
+      },
+      "BriefJobOut": {
+        "properties": {
+          "started": {
+            "type": "boolean",
+            "title": "Started"
+          },
+          "running": {
+            "type": "boolean",
+            "title": "Running"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "started",
+          "running",
+          "started_at",
+          "finished_at",
+          "date",
+          "error"
+        ],
+        "title": "BriefJobOut",
+        "description": "Progress of writing the brief. started: this request started a new run."
       },
       "BriefOut": {
         "properties": {

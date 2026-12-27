@@ -1,4 +1,5 @@
 // React Query hooks: caching, loading states and refetching after changes.
+import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, api } from "./client";
 import type { ChartRange, WarningLevel, SectionIn, SectionPatch, SourceIn, SourcePatch, WatchItemIn, WatchItemPatch } from "./client";
@@ -19,6 +20,7 @@ export const keys = {
   energyOutlook: (id: number) => ["sections", id, "energy", "outlook"] as const,
   articles: ["articles"] as const,
   briefs: ["briefs"] as const,
+  briefJob: ["brief-job"] as const,
   alerts: ["alerts"] as const,
 };
 
@@ -175,11 +177,48 @@ export function useRegionMutation(sectionId: number) {
   });
 }
 
+/**
+ * Writing the brief runs in the background on the server and can take minutes (slow AI providers,
+ * fallbacks), longer than proxies wait. Start it, then poll its status until it is done.
+ * Also picks up a run started elsewhere (the 06:30 schedule, another tab).
+ */
+export function useBriefJob() {
+  const qc = useQueryClient();
+  const invalidate = useInvalidate();
+  const status = useQuery({
+    queryKey: keys.briefJob,
+    queryFn: api.briefJob,
+    refetchInterval: (query) => (query.state.data?.running ? 3000 : false),
+  });
+  const start = useMutation({
+    mutationFn: () => api.generateBrief(false),
+    onSuccess: (job) => qc.setQueryData(keys.briefJob, job),
+  });
+  const startedHere = useRef(false);
+  const running = status.data?.running ?? false;
+  const wasRunning = useRef(running);
+  useEffect(() => {
+    if (wasRunning.current && !running) invalidate(keys.briefs); // done: show the new brief
+    wasRunning.current = running;
+  }, [running, invalidate]);
+
+  // Only report a failed run this page started, not an old one from the schedule.
+  const failed = startedHere.current && !running && status.data?.error ? new Error(status.data.error) : null;
+  return {
+    mutate: () => {
+      startedHere.current = true;
+      start.mutate();
+    },
+    isPending: start.isPending || running,
+    error: start.error ?? failed,
+  };
+}
+
 export function useJobs() {
   const invalidate = useInvalidate();
   return {
     ingest: useMutation({ mutationFn: api.runIngest, onSuccess: () => invalidate(keys.articles, keys.sections) }),
     alerts: useMutation({ mutationFn: api.runAlerts, onSuccess: () => invalidate(keys.alerts, keys.articles) }),
-    brief: useMutation({ mutationFn: () => api.generateBrief(false), onSuccess: () => invalidate(keys.briefs) }),
+    brief: useBriefJob(),
   };
 }

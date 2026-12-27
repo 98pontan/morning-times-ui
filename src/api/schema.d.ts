@@ -514,8 +514,30 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Generate Brief */
+        /**
+         * Generate Brief
+         * @description Start writing today's brief in the background; poll /briefs/generate/status until it is done.
+         *
+         *     Writing it can take minutes (AI providers, fallbacks), longer than proxies wait for an answer.
+         */
         post: operations["generate_brief_api_briefs_generate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/briefs/generate/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Brief Job Status */
+        get: operations["brief_job_status_api_briefs_generate_status_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -640,6 +662,24 @@ export interface components {
             required_group: string;
             /** Version */
             version: string;
+        };
+        /**
+         * BriefJobOut
+         * @description Progress of writing the brief. started: this request started a new run.
+         */
+        BriefJobOut: {
+            /** Started */
+            started: boolean;
+            /** Running */
+            running: boolean;
+            /** Started At */
+            started_at: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Date */
+            date: string | null;
+            /** Error */
+            error: string | null;
         };
         /** BriefOut */
         BriefOut: {
@@ -2301,12 +2341,12 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BriefOut"];
+                    "application/json": components["schemas"]["BriefJobOut"];
                 };
             };
             /** @description Validation Error */
@@ -2316,6 +2356,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    brief_job_status_api_briefs_generate_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefJobOut"];
                 };
             };
         };

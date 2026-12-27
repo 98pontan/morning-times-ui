@@ -38,6 +38,7 @@ export type Article = Schemas["ArticleOut"];
 export type Lead = Schemas["LeadOut"];
 export type RelatedArticle = Schemas["RelatedArticleOut"];
 export type Alert = Schemas["AlertOut"];
+export type BriefJob = Schemas["BriefJobOut"];
 export type Brief = Omit<Schemas["BriefOut"], "data"> & { data: BriefData };
 
 // Brief.data is a free-form dict in the API; this is the shape the backend stores.
@@ -198,7 +199,9 @@ export const api = {
   briefs: (limit = 30) => request<Brief[]>(`/briefs?limit=${limit}`),
   latestBrief: () => request<Brief>("/briefs/latest"),
   brief: (day: string) => request<Brief>(`/briefs/${day}`),
-  generateBrief: (send = false) => request<Brief>(`/briefs/generate?send=${send}`, { method: "POST" }),
+  /** Starts writing the brief in the background (202); poll briefJob() until running is false. */
+  generateBrief: (send = false) => request<BriefJob>(`/briefs/generate?send=${send}`, { method: "POST" }),
+  briefJob: () => request<BriefJob>("/briefs/generate/status"),
 
   alerts: (limit = 20) => request<Alert[]>(`/alerts?limit=${limit}`),
   runIngest: () => request<JobResult>("/jobs/ingest", { method: "POST" }),
