@@ -34,6 +34,9 @@ export type ChartRange = "1d" | "1w" | "1m" | "3m" | "ytd" | "1y" | "5y";
 export type WatchItem = Schemas["WatchItemOut"];
 export type WatchItemIn = Schemas["WatchItemIn"];
 export type WatchItemPatch = Schemas["WatchItemPatch"];
+
+/** Filters for the article list and its lead story. `symbol` = only news about that watched stock. */
+export type ArticleFilter = { section?: string; sourceId?: number; watchedOnly?: boolean; hours?: number; symbol?: string };
 export type Article = Schemas["ArticleOut"];
 export type Lead = Schemas["LeadOut"];
 export type RelatedArticle = Schemas["RelatedArticleOut"];
@@ -178,21 +181,25 @@ export const api = {
     request<WatchItem>(`/sections/${sectionId}/watch-items`, json("POST", body)),
   updateWatchItem: (id: number, body: WatchItemPatch) => request<WatchItem>(`/watch-items/${id}`, json("PATCH", body)),
   deleteWatchItem: (id: number) => request<void>(`/watch-items/${id}`, { method: "DELETE" }),
+  /** Writes and emails a report preview for the stock now, in the background (202). */
+  sendReportPreview: (id: number) => request<{ started: boolean }>(`/watch-items/${id}/report-preview`, { method: "POST" }),
 
-  articles: (params: { section?: string; sourceId?: number; watchedOnly?: boolean; hours?: number; limit?: number }) => {
+  articles: (params: ArticleFilter & { limit?: number }) => {
     const q = new URLSearchParams();
     if (params.section) q.set("section", params.section);
     if (params.sourceId != null) q.set("source_id", String(params.sourceId));
     if (params.watchedOnly) q.set("watched_only", "true");
+    if (params.symbol) q.set("symbol", params.symbol);
     q.set("hours", String(params.hours ?? 24));
     q.set("limit", String(params.limit ?? 100));
     return request<Article[]>(`/articles?${q}`);
   },
   /** The biggest story in a section for the same filters as `articles`; null when there are no articles. */
-  lead: (params: { section: string; sourceId?: number; watchedOnly?: boolean; hours?: number }) => {
+  lead: (params: ArticleFilter & { section: string }) => {
     const q = new URLSearchParams({ section: params.section, hours: String(params.hours ?? 24) });
     if (params.sourceId != null) q.set("source_id", String(params.sourceId));
     if (params.watchedOnly) q.set("watched_only", "true");
+    if (params.symbol) q.set("symbol", params.symbol);
     return request<Lead | null>(`/lead?${q}`);
   },
 

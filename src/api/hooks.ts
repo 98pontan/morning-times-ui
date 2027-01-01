@@ -2,7 +2,7 @@
 import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, api } from "./client";
-import type { ChartRange, WarningLevel, SectionIn, SectionPatch, SourceIn, SourcePatch, WatchItemIn, WatchItemPatch } from "./client";
+import type { ArticleFilter, ChartRange, WarningLevel, SectionIn, SectionPatch, SourceIn, SourcePatch, WatchItemIn, WatchItemPatch } from "./client";
 
 export const keys = {
   config: ["config"] as const,
@@ -89,7 +89,7 @@ export function useWarningAreaMutation(sectionId: number) {
   });
 }
 
-export const useArticles = (params: { section?: string; sourceId?: number; watchedOnly?: boolean; hours?: number }) =>
+export const useArticles = (params: ArticleFilter) =>
   useQuery({
     queryKey: [...keys.articles, params],
     queryFn: () => api.articles(params),
@@ -97,7 +97,7 @@ export const useArticles = (params: { section?: string; sourceId?: number; watch
   });
 
 /** Kept under the articles key, so everything that refreshes the article list refreshes the lead too. */
-export const useLead = (params: { section: string; sourceId?: number; watchedOnly?: boolean; hours?: number }) =>
+export const useLead = (params: ArticleFilter & { section: string }) =>
   useQuery({
     queryKey: [...keys.articles, "lead", params],
     queryFn: () => api.lead(params),
@@ -165,6 +165,7 @@ export function useWatchItemMutations(sectionId: number) {
       onSuccess: done,
     }),
     remove: useMutation({ mutationFn: (id: number) => api.deleteWatchItem(id), onSuccess: done }),
+    reportPreview: useMutation({ mutationFn: (id: number) => api.sendReportPreview(id) }),
   };
 }
 

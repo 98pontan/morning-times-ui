@@ -3,7 +3,7 @@
   "info": {
     "title": "The Morning Times",
     "description": "Configurable news aggregator with a daily AI-written morning brief.",
-    "version": "0.1.0"
+    "version": "0.0.0-dev"
   },
   "paths": {
     "/healthz": {
@@ -1048,6 +1048,44 @@
         }
       }
     },
+    "/api/watch-items/{item_id}/report-preview": {
+      "post": {
+        "summary": "Send Report Preview",
+        "description": "Write and email a report preview for a stock now (to the stock's owner), in the background.",
+        "operationId": "send_report_preview_api_watch_items__item_id__report_preview_post",
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/articles": {
       "get": {
         "summary": "List Articles",
@@ -1098,6 +1136,25 @@
               "default": false,
               "title": "Watched Only"
             }
+          },
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only news about this watched stock (Yahoo ticker)",
+              "title": "Symbol"
+            },
+            "description": "Only news about this watched stock (Yahoo ticker)"
           },
           {
             "name": "hours",
@@ -1194,6 +1251,25 @@
               "default": false,
               "title": "Watched Only"
             }
+          },
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only news about this watched stock (Yahoo ticker)",
+              "title": "Symbol"
+            },
+            "description": "Only news about this watched stock (Yahoo ticker)"
           },
           {
             "name": "hours",

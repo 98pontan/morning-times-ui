@@ -246,7 +246,7 @@ function WarningAreaRow(props: {
 function WatchItemsPanel({ section }: { section: Section }) {
   const items = useWatchItems(section.id);
   const kinds = useSectionKinds();
-  const { create, update, remove } = useWatchItemMutations(section.id);
+  const { create, update, remove, reportPreview } = useWatchItemMutations(section.id);
   const types = (kinds.data?.find((k) => k.kind === section.kind)?.item_types ?? ["keyword"]).filter(
     (t) => !PANEL_TYPES.has(t),
   );
@@ -257,7 +257,10 @@ function WatchItemsPanel({ section }: { section: Section }) {
       <h2>Det du följer</h2>
       <p className="muted hint">
         Artiklar som nämner namnet eller ett nyckelord märks och kan ge larm.
-        {section.kind === "economy" && " Aktier larmar även vid stora kursrörelser och inför kvartalsrapporter."}
+        {section.kind === "economy" &&
+          " Aktier larmar även vid stora kursrörelser (med aktiens senaste nyheter). Inför kvartalsrapporter väljer" +
+            " du per aktie: en kort påminnelse, en AI-skriven analys (förväntningar, vad analytikerna tycker och" +
+            " framtidsutsikter) eller ingenting."}
         {section.kind === "weather" && " Platser får en prognos på vädersidan och i morgonbrevet."}
       </p>
       {items.isPending && <Loading />}
@@ -269,6 +272,7 @@ function WatchItemsPanel({ section }: { section: Section }) {
             <th>Typ</th>
             <th>Nyckelord</th>
             {hasStocks && <th>Larm vid ±%</th>}
+            {hasStocks && <th>Inför rapport</th>}
             <th>Aktiv</th>
             <th />
           </tr>
@@ -281,12 +285,16 @@ function WatchItemsPanel({ section }: { section: Section }) {
               showThreshold={hasStocks}
               defaultThreshold={Number(section.settings.move_threshold_pct ?? 5)}
               onSave={(body) => update.mutate({ id: item.id, body })}
+              onSendPreview={() => reportPreview.mutate(item.id)}
+              previewSent={reportPreview.isSuccess && reportPreview.variables === item.id}
               onDelete={() => confirm(`Sluta följa ${item.name}?`) && remove.mutate(item.id)}
             />
           ))}
         </tbody>
       </table>
-      {(update.error || remove.error) && <ErrorBox error={update.error ?? remove.error} />}
+      {(update.error || remove.error || reportPreview.error) && (
+        <ErrorBox error={update.error ?? remove.error ?? reportPreview.error} />
+      )}
       <NewWatchItemForm types={types} onCreate={(body) => create.mutateAsync(body)} error={create.error} />
     </section>
   );
@@ -297,6 +305,8 @@ function WatchItemRow(props: {
   showThreshold: boolean;
   defaultThreshold: number;
   onSave: (body: { keywords?: string[]; enabled?: boolean; settings?: Record<string, unknown> }) => void;
+  onSendPreview: () => void;
+  previewSent: boolean;
   onDelete: () => void;
 }) {
   const { item } = props;
@@ -329,6 +339,13 @@ function WatchItemRow(props: {
       {props.showThreshold && (
         <td>{item.type === "stock" && <ThresholdForm item={item} defaultThreshold={props.defaultThreshold} onSave={props.onSave} />}</td>
       )}
+      {props.showThreshold && (
+        <td>
+          {item.type === "stock" && (
+            <ReportPreviewCell item={item} onSave={props.onSave} onSend={props.onSendPreview} sent={props.previewSent} />
+          )}
+        </td>
+      )}
       <td>
         <input
           type="checkbox"
@@ -343,6 +360,56 @@ function WatchItemRow(props: {
         </button>
       </td>
     </tr>
+  );
+}
+
+export type ReportMode = "none" | "notice" | "analysis";
+
+export const REPORT_MODES: { value: ReportMode; label: string }[] = [
+  { value: "notice", label: "Påminnelse" },
+  { value: "analysis", label: "Analys (AI)" },
+  { value: "none", label: "Ingenting" },
+];
+
+/** What the stock sends before a report; mirrors report_mode() in the backend (report_preview = 0.2.4). */
+export function reportMode(settings: Record<string, unknown>): ReportMode {
+  const mode = settings.report_alert;
+  if (mode === "none" || mode === "notice" || mode === "analysis") return mode;
+  return settings.report_preview === true ? "analysis" : "notice";
+}
+
+/** Nothing, a short notice or an AI analysis before the stock's reports, and a button to get an analysis now. */
+function ReportPreviewCell(props: {
+  item: WatchItem;
+  onSave: (body: { settings: Record<string, unknown> }) => void;
+  onSend: () => void;
+  sent: boolean;
+}) {
+  const choose = (mode: ReportMode) => {
+    const { report_preview: _old, ...rest } = props.item.settings;
+    props.onSave({ settings: { ...rest, report_alert: mode } });
+  };
+  return (
+    <div className="report-preview-cell">
+      <select
+        aria-label={`Inför rapport för ${props.item.name}`}
+        value={reportMode(props.item.settings)}
+        onChange={(e) => choose(e.target.value as ReportMode)}
+      >
+        {REPORT_MODES.map((m) => (
+          <option key={m.value} value={m.value}>
+            {m.label}
+          </option>
+        ))}
+      </select>
+      {props.sent ? (
+        <span className="muted small">Skickas till din e-post om en stund</span>
+      ) : (
+        <button className="link small" onClick={props.onSend} title="Skriv och mejla en analys inför rapporten nu">
+          Skicka analys nu
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -389,6 +456,7 @@ function NewWatchItemForm(props: {
   const [symbol, setSymbol] = useState("");
   const [keywords, setKeywords] = useState("");
   const [threshold, setThreshold] = useState("");
+  const [report, setReport] = useState<ReportMode>("notice");
   useEffect(() => setType(props.types[0]), [props.types]);
 
   const submit = async (e: FormEvent) => {
@@ -398,13 +466,17 @@ function NewWatchItemForm(props: {
       name,
       symbol: symbol.trim() || null,
       keywords: splitKeywords(keywords),
-      settings: type === "stock" && threshold ? { move_threshold_pct: Number(threshold) } : {},
+      settings:
+        type === "stock"
+          ? { report_alert: report, ...(threshold ? { move_threshold_pct: Number(threshold) } : {}) }
+          : {},
       enabled: true,
     });
     setName("");
     setSymbol("");
     setKeywords("");
     setThreshold("");
+    setReport("notice");
   };
 
   return (
@@ -440,11 +512,26 @@ function NewWatchItemForm(props: {
           <input type="number" min="0.5" step="0.5" value={threshold} onChange={(e) => setThreshold(e.target.value)} placeholder="sektionens" />
         </label>
       )}
+      {type === "stock" && (
+        <label>
+          Inför rapport
+          <select value={report} onChange={(e) => setReport(e.target.value as ReportMode)}>
+            {REPORT_MODES.map((m) => (
+              <option key={m.value} value={m.value}>
+                {m.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <button type="submit">Lägg till</button>
       {props.error && <ErrorBox error={props.error} />}
     </form>
   );
 }
+
+/** Per-stock news feed; the backend fills in {symbol} for each watched stock. */
+const YAHOO_FINANCE_URL = "https://feeds.finance.yahoo.com/rss/2.0/headline?s={symbol}&region=US&lang=en-US";
 
 function SourcesPanel({ section }: { section: Section }) {
   const sources = useSources(section.id);
@@ -461,7 +548,7 @@ function SourcesPanel({ section }: { section: Section }) {
 
   return (
     <section className="panel">
-      <h2>Källor (RSS)</h2>
+      <h2>Källor</h2>
       {sources.isPending && <Loading />}
       {sources.error && <ErrorBox error={sources.error} />}
       <table className="table">
@@ -477,9 +564,15 @@ function SourcesPanel({ section }: { section: Section }) {
           {sources.data?.map((s) => (
             <tr key={s.id}>
               <td>
-                <a href={s.url} target="_blank" rel="noreferrer">
-                  {s.name}
-                </a>
+                {s.kind === "yahoo" ? (
+                  <>
+                    {s.name} <span className="muted small">· nyheter per aktie du följer</span>
+                  </>
+                ) : (
+                  <a href={s.url} target="_blank" rel="noreferrer">
+                    {s.name}
+                  </a>
+                )}
                 {s.last_error && <div className="warn small">{s.last_error}</div>}
               </td>
               <td className="muted">{s.last_fetched_at ? timeAgo(s.last_fetched_at) : "aldrig"}</td>
@@ -501,6 +594,17 @@ function SourcesPanel({ section }: { section: Section }) {
         </tbody>
       </table>
       {(update.error || remove.error) && <ErrorBox error={update.error ?? remove.error} />}
+      {section.kind === "economy" && sources.data && !sources.data.some((s) => s.kind === "yahoo") && (
+        <p>
+          <button
+            className="link"
+            onClick={() => create.mutate({ name: "Yahoo Finance", url: YAHOO_FINANCE_URL, kind: "yahoo", enabled: true })}
+          >
+            + Lägg till Yahoo Finance
+          </button>{" "}
+          <span className="muted small">(engelskspråkiga nyheter om varje aktie du följer)</span>
+        </p>
+      )}
       <form className="inline-form" onSubmit={submit}>
         <h3>Ny källa</h3>
         <label>
