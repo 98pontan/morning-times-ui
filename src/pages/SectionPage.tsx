@@ -1,6 +1,6 @@
 import { Link, useParams, useSearchParams } from "react-router";
 import type { Section } from "../api/client";
-import { useArticles, useLead, useRegionMutation, useRegions, useSections } from "../api/hooks";
+import { useArticles, useLead, useMarket, useRegionMutation, useRegions, useSections } from "../api/hooks";
 import { useAuth } from "../auth/auth";
 import { ArticleList } from "../components/ArticleList";
 import { ErrorBox, Loading } from "../components/Layout";
@@ -18,14 +18,18 @@ const RANGES = [
 export function SectionPage() {
   const { slug = "" } = useParams();
   const [params, setParams] = useSearchParams();
-  const hours = Number(params.get("hours") ?? 24);
+  const sections = useSections();
+  const section = sections.data?.find((s) => s.slug === slug);
+  // The stock in focus on the stock screen; the news below follows it.
+  const stock = section?.kind === "economy" ? params.get("stock") : null;
+  // News about a single stock is sparse, so a focused stock shows a week unless a period is picked.
+  const hours = Number(params.get("hours") ?? (stock ? 168 : 24));
   const watchedOnly = params.get("watched") === "1";
   const sourceId = params.get("source") ? Number(params.get("source")) : undefined;
 
-  const sections = useSections();
-  const section = sections.data?.find((s) => s.slug === slug);
-  const articles = useArticles({ section: slug, sourceId, hours, watchedOnly });
-  const lead = useLead({ section: slug, sourceId, hours, watchedOnly });
+  const filter = { sourceId, hours, watchedOnly, symbol: stock ?? undefined };
+  const articles = useArticles({ section: slug, ...filter });
+  const lead = useLead({ section: slug, ...filter });
   const leadId = lead.data?.article.id;
 
   const dataOnly = section?.kind === "weather" || section?.kind === "energy";
@@ -43,8 +47,12 @@ export function SectionPage() {
       {section?.kind === "regional" && (
         <RegionBar section={section} sourceId={sourceId} onSelect={(id) => update("source", id == null ? null : String(id))} />
       )}
-      {section?.kind === "economy" && <StockScreen section={section} />}
-      {section?.kind === "economy" && <h2 className="sidebar-title">Nyheter</h2>}
+      {section?.kind === "economy" && (
+        <>
+          <StockScreen section={section} selected={stock} onSelect={(symbol) => update("stock", symbol)} />
+          <NewsHeading section={section} symbol={stock} onClear={() => update("stock", null)} />
+        </>
+      )}
       {section?.kind === "weather" && <WeatherScreen section={section} />}
       {section?.kind === "energy" && <EnergyScreen section={section} />}
       {/* Weather and energy sections usually have no news feeds; then there is nothing more to show. */}
@@ -68,9 +76,29 @@ export function SectionPage() {
           {articles.error && <ErrorBox error={articles.error} />}
           {/* The lead is extra: if it fails, the list below still works. */}
           {lead.data && <LeadStory lead={lead.data} />}
-          {articles.data && <ArticleList articles={articles.data.filter((a) => a.id !== leadId)} />}
+          {articles.data &&
+            (stock && articles.data.length === 0 ? (
+              <p className="muted">Inga nyheter om aktien under perioden. Välj en längre period eller visa alla nyheter.</p>
+            ) : (
+              <ArticleList articles={articles.data.filter((a) => a.id !== leadId)} />
+            ))}
         </>
       )}
+    </div>
+  );
+}
+
+/** "Nyheter", or "Nyheter om TSMC" with a way back to all news when a stock is in focus. */
+function NewsHeading(props: { section: Section; symbol: string | null; onClear: () => void }) {
+  const market = useMarket(props.section.id);
+  if (!props.symbol) return <h2 className="sidebar-title">Nyheter</h2>;
+  const name = market.data?.stocks.find((s) => s.symbol === props.symbol)?.name ?? props.symbol;
+  return (
+    <div className="news-heading">
+      <h2 className="sidebar-title">Nyheter om {name}</h2>
+      <button className="link small" onClick={props.onClear}>
+        Visa alla nyheter
+      </button>
     </div>
   );
 }

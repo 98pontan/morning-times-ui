@@ -56,3 +56,50 @@ test("a stock's alert threshold can be changed or reset to the section default i
   expect(patches[0]).toEqual({ url: "/api/watch-items/1", body: { settings: { move_threshold_pct: 3.5 } } });
   expect(patches[1]).toEqual({ url: "/api/watch-items/2", body: { settings: { note: "x" } } });
 });
+
+test("each stock chooses nothing, a notice or an analysis before reports, and an analysis can be sent now", async () => {
+  const posts: string[] = [];
+  const fetchMock = vi.mocked(fetch);
+  const original = fetchMock.getMockImplementation()!;
+  fetchMock.mockImplementation(async (url, init) => {
+    if (init?.method === "POST") posts.push(String(url));
+    return original(url, init);
+  });
+  renderPage();
+  const saab = await screen.findByLabelText("Inför rapport för Saab");
+  expect(saab).toHaveValue("notice"); // default
+  expect(screen.queryByLabelText("Inför rapport för Riksbanken")).not.toBeInTheDocument();
+
+  fireEvent.change(saab, { target: { value: "analysis" } });
+  await vi.waitFor(() => expect(patches).toHaveLength(1));
+  // Keeps the stock's other settings.
+  expect(patches[0]).toEqual({ url: "/api/watch-items/2", body: { settings: { move_threshold_pct: 4, note: "x", report_alert: "analysis" } } });
+
+  fireEvent.click(screen.getAllByRole("button", { name: "Skicka analys nu" })[0]);
+  await vi.waitFor(() => expect(posts).toContain("/api/watch-items/1/report-preview"));
+  expect(await screen.findByText("Skickas till din e-post om en stund")).toBeInTheDocument();
+});
+
+test("the report choice reads the 0.2.4 on/off setting", async () => {
+  const { reportMode } = await import("./SectionSettingsPage");
+  expect(reportMode({})).toBe("notice");
+  expect(reportMode({ report_preview: true })).toBe("analysis");
+  expect(reportMode({ report_preview: true, report_alert: "none" })).toBe("none");
+});
+
+test("the Yahoo Finance source links one feed per followed stock", async () => {
+  const fetchMock = vi.mocked(fetch);
+  const original = fetchMock.getMockImplementation()!;
+  fetchMock.mockImplementation(async (url, init) => {
+    if (String(url).endsWith("/sources"))
+      return new Response(JSON.stringify([{ id: 9, section_id: 4, name: "Yahoo Finance", kind: "yahoo", enabled: true,
+        url: "https://feeds.finance.yahoo.com/rss/2.0/headline?s={symbol}&region=US&lang=en-US",
+        last_fetched_at: null, last_error: null }]), { status: 200, headers: { "Content-Type": "application/json" } });
+    return original(url, init);
+  });
+  renderPage();
+  const volvo = await screen.findByRole("link", { name: "VOLV-B.ST" });
+  expect(volvo).toHaveAttribute("href", "https://feeds.finance.yahoo.com/rss/2.0/headline?s=VOLV-B.ST&region=US&lang=en-US");
+  expect(screen.getByRole("link", { name: "SAAB-B.ST" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "+ Lägg till Yahoo Finance" })).not.toBeInTheDocument();
+});

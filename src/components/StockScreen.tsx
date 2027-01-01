@@ -29,9 +29,14 @@ const COLUMNS: { key: SortKey; label: string; className?: string }[] = [
   { key: "earnings_date", label: "Rapport", className: "hide-sm" },
 ];
 
-export function StockScreen({ section }: { section: Section }) {
+/** `selected`/`onSelect` let the page follow the focused stock (e.g. to show its news); without them the
+ * screen keeps the choice itself. null = the index. */
+export function StockScreen(props: { section: Section; selected?: string | null; onSelect?: (symbol: string | null) => void }) {
+  const { section } = props;
   const market = useMarket(section.id);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [ownSelected, setOwnSelected] = useState<string | null>(null);
+  const selected = props.selected !== undefined ? props.selected : ownSelected;
+  const setSelected = props.onSelect ?? setOwnSelected;
   const [range, setRange] = useState<ChartRange>("1d");
   const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" } | null>(null);
 
@@ -86,7 +91,7 @@ export function StockScreen({ section }: { section: Section }) {
               {rows.map((r) => (
                 <tr key={r.symbol} className={r.symbol === focus?.symbol ? "selected" : undefined}>
                   <td>
-                    <button className="link stock-name" onClick={() => setSelected(r.symbol)} title="Visa i grafen">
+                    <button className="link stock-name" onClick={() => setSelected(r.symbol)} title="Visa graf och nyheter">
                       {r.name}
                     </button>
                     <span className="muted small stock-symbol"> {r.symbol}</span>
@@ -111,7 +116,7 @@ export function StockScreen({ section }: { section: Section }) {
       )}
       <p className="muted small">
         Uppdaterad {new Date(updated_at).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" })} · Kurser
-        från Yahoo Finance, fördröjda cirka 15 minuter. Klicka på en aktie för att se den i grafen.
+        från Yahoo Finance, fördröjda cirka 15 minuter. Klicka på en aktie för att se dess graf och nyheter.
       </p>
     </section>
   );

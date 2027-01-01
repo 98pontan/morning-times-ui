@@ -398,6 +398,26 @@ export interface paths {
         patch: operations["update_watch_item_api_watch_items__item_id__patch"];
         trace?: never;
     };
+    "/api/watch-items/{item_id}/report-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Report Preview
+         * @description Write and email a report preview for a stock now (to the stock's owner), in the background.
+         */
+        post: operations["send_report_preview_api_watch_items__item_id__report_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/articles": {
         parameters: {
             query?: never;
@@ -2144,6 +2164,37 @@ export interface operations {
             };
         };
     };
+    send_report_preview_api_watch_items__item_id__report_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_articles_api_articles_get: {
         parameters: {
             query?: {
@@ -2152,6 +2203,8 @@ export interface operations {
                 /** @description Only articles from this source (e.g. one region) */
                 source_id?: number | null;
                 watched_only?: boolean;
+                /** @description Only news about this watched stock (Yahoo ticker) */
+                symbol?: string | null;
                 hours?: number;
                 limit?: number;
             };
@@ -2188,6 +2241,8 @@ export interface operations {
                 section: string;
                 source_id?: number | null;
                 watched_only?: boolean;
+                /** @description Only news about this watched stock (Yahoo ticker) */
+                symbol?: string | null;
                 hours?: number;
             };
             header?: never;
