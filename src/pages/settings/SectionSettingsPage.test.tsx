@@ -86,3 +86,20 @@ test("the report choice reads the 0.2.4 on/off setting", async () => {
   expect(reportMode({ report_preview: true })).toBe("analysis");
   expect(reportMode({ report_preview: true, report_alert: "none" })).toBe("none");
 });
+
+test("the Yahoo Finance source links one feed per followed stock", async () => {
+  const fetchMock = vi.mocked(fetch);
+  const original = fetchMock.getMockImplementation()!;
+  fetchMock.mockImplementation(async (url, init) => {
+    if (String(url).endsWith("/sources"))
+      return new Response(JSON.stringify([{ id: 9, section_id: 4, name: "Yahoo Finance", kind: "yahoo", enabled: true,
+        url: "https://feeds.finance.yahoo.com/rss/2.0/headline?s={symbol}&region=US&lang=en-US",
+        last_fetched_at: null, last_error: null }]), { status: 200, headers: { "Content-Type": "application/json" } });
+    return original(url, init);
+  });
+  renderPage();
+  const volvo = await screen.findByRole("link", { name: "VOLV-B.ST" });
+  expect(volvo).toHaveAttribute("href", "https://feeds.finance.yahoo.com/rss/2.0/headline?s=VOLV-B.ST&region=US&lang=en-US");
+  expect(screen.getByRole("link", { name: "SAAB-B.ST" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "+ Lägg till Yahoo Finance" })).not.toBeInTheDocument();
+});

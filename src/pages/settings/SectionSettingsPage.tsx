@@ -533,9 +533,31 @@ function NewWatchItemForm(props: {
 /** Per-stock news feed; the backend fills in {symbol} for each watched stock. */
 const YAHOO_FINANCE_URL = "https://feeds.finance.yahoo.com/rss/2.0/headline?s={symbol}&region=US&lang=en-US";
 
+/** A per-stock source has no single feed: link the feed of each stock the viewer follows. */
+function YahooSourceName(props: { name: string; url: string; symbols: string[] }) {
+  return (
+    <>
+      {props.name} <span className="muted small">· en feed per aktie du följer</span>
+      {props.symbols.length > 0 && (
+        <div className="small yahoo-feeds">
+          {props.symbols.map((symbol) => (
+            <a key={symbol} href={props.url.replace("{symbol}", encodeURIComponent(symbol))} target="_blank" rel="noreferrer">
+              {symbol}
+            </a>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
 function SourcesPanel({ section }: { section: Section }) {
   const sources = useSources(section.id);
   const { create, update, remove } = useSourceMutations(section.id);
+  const watchItems = useWatchItems(section.id);
+  const stockSymbols = [
+    ...new Set((watchItems.data ?? []).filter((w) => w.type === "stock" && w.enabled && w.symbol).map((w) => w.symbol!)),
+  ];
   const [name, setName] = useState("");
   const [url, setUrl] = useState("");
 
@@ -565,9 +587,13 @@ function SourcesPanel({ section }: { section: Section }) {
             <tr key={s.id}>
               <td>
                 {s.kind === "yahoo" ? (
+<<<<<<< HEAD
                   <>
                     {s.name} <span className="muted small">· nyheter per aktie du följer</span>
                   </>
+=======
+                  <YahooSourceName name={s.name} url={s.url} symbols={stockSymbols} />
+>>>>>>> 5d404d4 (Add stock analysis right before stock report)
                 ) : (
                   <a href={s.url} target="_blank" rel="noreferrer">
                     {s.name}
